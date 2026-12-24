@@ -1,0 +1,64 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Private S3 bucket with AES256 encryption, versioning, all public access blocked and retained on delete
+
+Parameters:
+  NamingPrefix:
+    Type: String
+    Description: Naming prefix for the bucket name and stack name. Lowercase letters, digits and hyphens; starts with a letter; ends with a letter or digit; 2 to 30 characters.
+    MinLength: 2
+    MaxLength: 30
+    AllowedPattern: "^[a-z][a-z0-9-]*[a-z0-9]$"
+    ConstraintDescription: Use 2 to 30 lowercase letters, digits and hyphens, starting with a letter and ending with a letter or digit.
+  Environment:
+    Type: String
+    Description: Environment the bucket is for.
+    AllowedValues:
+      - dev
+      - test
+      - prod
+  Owner:
+    Type: String
+    Description: Owner of the bucket (a person or team). Value for the owner tag.
+    MinLength: 2
+    MaxLength: 128
+  CostCenter:
+    Type: String
+    Description: Cost-center code for billing. Value for the cost-center tag.
+    MinLength: 2
+    MaxLength: 32
+    AllowedPattern: "^[A-Za-z0-9][A-Za-z0-9._-]*[A-Za-z0-9]$"
+    ConstraintDescription: Use letters, digits and the characters - _ . only; start and end with a letter or digit.
+
+Resources:
+  Bucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "${NamingPrefix}-${Environment}-${AWS::AccountId}-${AWS::Region}"
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: owner
+          Value: !Ref Owner
+        - Key: cost-center
+          Value: !Ref CostCenter
+        - Key: environment
+          Value: !Ref Environment
+
+Outputs:
+  BucketName:
+    Description: Name of the private S3 bucket.
+    Value: !Ref Bucket
+  BucketArn:
+    Description: ARN of the private S3 bucket.
+    Value: !GetAtt Bucket.Arn

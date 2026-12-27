@@ -1,0 +1,80 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Private encrypted general-purpose S3 bucket with Block Public Access, versioning, TLS-only access, and retain on delete or replace.
+
+Parameters:
+  NamingPrefix:
+    Type: String
+    Description: Naming prefix the bucket and stack names start with.
+    MinLength: 1
+    MaxLength: 40
+    AllowedPattern: "^[a-z]([a-z0-9-]*[a-z0-9])?$"
+    ConstraintDescription: Use lowercase letters, digits and hyphens, starting with a letter and ending with a letter or digit, at most 40 characters.
+  Environment:
+    Type: String
+    Description: Environment this bucket serves.
+    AllowedValues: [dev, test, prod]
+  Owner:
+    Type: String
+    Description: Owner of the bucket, written to the owner tag.
+    MinLength: 1
+    MaxLength: 64
+  CostCenter:
+    Type: String
+    Description: Cost-center code, written to the cost-center tag.
+    MinLength: 1
+    MaxLength: 32
+
+Resources:
+  DataBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "${NamingPrefix}-data-${Environment}-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled
+      Tags:
+        - Key: owner
+          Value: !Ref Owner
+        - Key: cost-center
+          Value: !Ref CostCenter
+        - Key: environment
+          Value: !Ref Environment
+
+  DataBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref DataBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt DataBucket.Arn
+              - !Sub "${DataBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+Outputs:
+  BucketName:
+    Description: Name of the data bucket.
+    Value: !Ref DataBucket
+  BucketArn:
+    Description: ARN of the data bucket.
+    Value: !GetAtt DataBucket.Arn

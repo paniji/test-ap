@@ -1,0 +1,6 @@
+[
+  { "ParameterKey": "NamingPrefix", "ParameterValue": "test" },
+  { "ParameterKey": "Environment", "ParameterValue": "dev" },
+  { "ParameterKey": "Owner", "ParameterValue": "pani" },
+  { "ParameterKey": "CostCenter", "ParameterValue": "test" }
+]

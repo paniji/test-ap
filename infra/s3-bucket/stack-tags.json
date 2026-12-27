@@ -1,0 +1,5 @@
+[
+  { "Key": "owner", "Value": "pani" },
+  { "Key": "cost-center", "Value": "test" },
+  { "Key": "environment", "Value": "dev" }
+]
